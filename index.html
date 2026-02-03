@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quick Timezone Converter</title>
+    <style>
+      :root {
+        --text: #14213d;
+        --muted: #4f607e;
+        --accent: #0c7cd5;
+        --border: #d5e4f3;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 24px;
+        background: #ffffff;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-weight: 400;
+        color: var(--text);
+      }
+
+      .card {
+        width: min(920px, 100%);
+        margin: 0 auto;
+        background: transparent;
+      }
+
+      .header {
+        padding: 24px;
+        border-bottom: 1px solid var(--border);
+        background: #ffffff;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.485rem, 2.2vw, 2.09rem);
+      }
+
+      .subtitle {
+        margin: 8px 0 0;
+        color: var(--muted);
+      }
+
+      .controls-note {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 0.6rem;
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border);
+        align-items: start;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        font-size: 0.9rem;
+        color: var(--muted);
+        align-content: start;
+      }
+
+      select,
+      input {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font: inherit;
+        color: var(--text);
+        background: #fff;
+      }
+
+      select:focus,
+      input:focus {
+        outline: 2px solid rgba(12, 124, 213, 0.25);
+        border-color: var(--accent);
+      }
+
+      .orbit-wrap {
+        padding: 20px 24px 30px;
+      }
+
+      .orbit {
+        position: relative;
+        width: min(760px, 100%);
+        aspect-ratio: 1 / 1;
+        margin: 0 auto;
+      }
+
+      .orbit::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 58%;
+        height: 58%;
+        border: 1px dashed var(--border);
+        border-radius: 999px;
+        transform: translate(-50%, -50%);
+      }
+
+      .center {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 180px;
+        height: 180px;
+        border-radius: 999px;
+        background: #000000;
+        color: #ffffff;
+        transform: translate(-50%, -50%);
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 16px;
+      }
+
+      .center-main {
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+
+      .center-sub {
+        margin-top: 6px;
+        font-size: 0.75rem;
+        opacity: 0.9;
+      }
+
+      .node {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 150px;
+        transform: translate(-50%, -50%) translate(var(--x), var(--y));
+        text-align: center;
+        padding: 8px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.9);
+      }
+
+      .city {
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+
+      .tz {
+        color: var(--muted);
+        font-size: 0.72rem;
+        margin-top: 2px;
+      }
+
+      .clock {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin-top: 3px;
+      }
+
+      .clock.working {
+        color: #188038;
+      }
+
+      .clock.offhours {
+        color: #c5221f;
+      }
+
+      @media (max-width: 760px) {
+        .controls {
+          grid-template-columns: 1fr;
+        }
+
+        .orbit-wrap {
+          padding: 16px 10px 20px;
+        }
+
+        .center {
+          width: 138px;
+          height: 138px;
+        }
+
+        .center-main {
+          font-size: 0.8rem;
+        }
+
+        .center-sub {
+          font-size: 0.68rem;
+        }
+
+        .node {
+          width: 118px;
+          padding: 4px;
+        }
+
+        .city {
+          font-size: 0.82rem;
+        }
+
+        .tz {
+          font-size: 0.62rem;
+        }
+
+        .clock {
+          font-size: 0.82rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <header class="header">
+        <h1>What time is it for the International Marketing and Creative Team?</h1>
+        <p class="subtitle">Please be mindful when scheduling meetings with your international colleagues.</p>
+      </header>
+
+      <section class="controls">
+        <label>
+          Base Timezone
+          <select id="baseTimezone"></select>
+          <p class="controls-note">Choose a time in one timezone to instantly convert across your key locations.</p>
+        </label>
+
+        <label>
+          Time
+          <input id="timeInput" type="time" step="60" />
+        </label>
+      </section>
+
+      <section id="results" class="orbit-wrap"></section>
+    </main>
+
+    <script>
+      const locations = [
+        { label: "Tokyo", zone: "Asia/Tokyo" },
+        { label: "Mumbai", zone: "Asia/Kolkata" },
+        { label: "Singapore", zone: "Asia/Singapore" },
+        { label: "Seoul", zone: "Asia/Seoul" },
+        { label: "London", zone: "Europe/London" },
+        { label: "Berlin", zone: "Europe/Berlin" },
+        { label: "New York", zone: "America/New_York" },
+        { label: "Sao Paulo", zone: "America/Sao_Paulo" },
+        { label: "San Francisco", zone: "America/Los_Angeles" }
+      ];
+
+      const baseSelect = document.getElementById("baseTimezone");
+      const timeInput = document.getElementById("timeInput");
+      const results = document.getElementById("results");
+
+      function getLocalTimeZone() {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        } catch (error) {
+          return "";
+        }
+      }
+
+      function buildBaseOptions() {
+        const localZone = getLocalTimeZone();
+        let matchedLocalZone = false;
+
+        locations.forEach((loc) => {
+          const option = document.createElement("option");
+          option.value = loc.zone;
+          option.textContent = `${loc.label} (${loc.zone})`;
+          if (localZone && loc.zone === localZone) {
+            option.selected = true;
+            matchedLocalZone = true;
+          }
+          baseSelect.appendChild(option);
+        });
+
+        if (!matchedLocalZone && localZone) {
+          const localOption = document.createElement("option");
+          localOption.value = localZone;
+          localOption.textContent = `Local (${localZone})`;
+          localOption.selected = true;
+          baseSelect.prepend(localOption);
+        }
+
+        if (!baseSelect.value) {
+          baseSelect.value = "Europe/London";
+        }
+      }
+
+      function pad(value) {
+        return String(value).padStart(2, "0");
+      }
+
+      function currentDateInZone(timeZone) {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(now);
+        const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+        return `${map.year}-${map.month}-${map.day}`;
+      }
+
+      function dateTimeInZoneToUtcMs(dateStr, timeStr, timeZone) {
+        const [year, month, day] = dateStr.split("-").map(Number);
+        const [hour, minute] = timeStr.split(":").map(Number);
+        const utcGuess = Date.UTC(year, month - 1, day, hour, minute);
+
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        }).formatToParts(new Date(utcGuess));
+
+        const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+        const zonedAsUtc = Date.UTC(
+          Number(map.year),
+          Number(map.month) - 1,
+          Number(map.day),
+          Number(map.hour),
+          Number(map.minute)
+        );
+
+        return utcGuess - (zonedAsUtc - utcGuess);
+      }
+
+      function formatInZone(ms, timeZone) {
+        const date = new Date(ms);
+
+        const clockFormatter = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        });
+
+        const clock = clockFormatter.format(date);
+        const parts = clockFormatter.formatToParts(date);
+        const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+        const hour = Number(map.hour);
+        const minute = Number(map.minute);
+        const totalMinutes = hour * 60 + minute;
+        const isWorking = totalMinutes >= 8 * 60 && totalMinutes <= 19 * 60;
+
+        return { clock, isWorking, totalMinutes };
+      }
+
+      function render() {
+        if (!timeInput.value) return;
+
+        const baseZone = baseSelect.value;
+        const baseDate = currentDateInZone(baseZone);
+        const utcMs = dateTimeInZoneToUtcMs(baseDate, timeInput.value, baseZone);
+
+        results.innerHTML = "";
+
+        const ordered = locations
+          .map((loc) => {
+            const { clock, isWorking, totalMinutes } = formatInZone(utcMs, loc.zone);
+            return { loc, clock, isWorking, totalMinutes };
+          })
+          .sort((a, b) => {
+            if (a.totalMinutes !== b.totalMinutes) return a.totalMinutes - b.totalMinutes;
+            return a.loc.label.localeCompare(b.loc.label);
+          });
+
+        const orbit = document.createElement("div");
+        orbit.className = "orbit";
+
+        const center = document.createElement("div");
+        center.className = "center";
+        center.innerHTML = `
+          <div>
+            <div class="center-main">${baseSelect.options[baseSelect.selectedIndex].textContent.split(" (")[0]}</div>
+            <div class="center-sub">${timeInput.value}</div>
+          </div>
+        `;
+        orbit.appendChild(center);
+
+        const isMobile = window.matchMedia("(max-width: 760px)").matches;
+        const orbitDiameter = Math.min(760, results.clientWidth || 760);
+        const radius = Math.max(95, orbitDiameter / 2 - (isMobile ? 108 : 136));
+        const count = ordered.length;
+
+        ordered.forEach(({ loc, clock, isWorking }, index) => {
+          const statusClass = isWorking ? "working" : "offhours";
+          const displayClock = isWorking ? `👋 ${clock}` : `😴 ${clock}`;
+
+          const angle = ((index / count) * 360 - 90) * (Math.PI / 180);
+          const x = `${Math.cos(angle) * radius}px`;
+          const y = `${Math.sin(angle) * radius}px`;
+
+          const node = document.createElement("article");
+          node.className = "node";
+          node.style.setProperty("--x", x);
+          node.style.setProperty("--y", y);
+          node.innerHTML = `
+            <div class="city">${loc.label}</div>
+            <div class="tz">${loc.zone}</div>
+            <div class="clock ${statusClass}">${displayClock}</div>
+          `;
+          orbit.appendChild(node);
+        });
+
+        results.appendChild(orbit);
+      }
+
+      function setDefaults() {
+        const now = new Date();
+        timeInput.value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      }
+
+      buildBaseOptions();
+      setDefaults();
+      render();
+
+      [baseSelect, timeInput].forEach((el) => {
+        el.addEventListener("input", render);
+        el.addEventListener("change", render);
+      });
+      window.addEventListener("resize", render);
+    </script>
+  </body>
+</html>
